@@ -1,0 +1,198 @@
+
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { ArrowLeft, Leaf, AlertTriangle, Stethoscope, Loader2 } from 'lucide-react';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+export default function DiseaseDetail() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [disease, setDisease] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    fetchDiseaseDetail();
+  }, [id]);
+
+  const fetchDiseaseDetail = async () => {
+    try {
+      setLoading(true);
+      const response = await axios.get(`${API}/diseases/${id}`);
+      setDisease(response.data);
+    } catch (err) {
+      console.error('Error fetching disease detail:', err);
+      setError('Failed to load disease details.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getTypeColor = (type) => {
+    switch (type?.toLowerCase()) {
+      case 'fungal':
+        return 'bg-orange-100 text-orange-800 border-orange-200';
+      case 'bacterial':
+        return 'bg-red-100 text-red-800 border-red-200';
+      case 'viral':
+        return 'bg-purple-100 text-purple-800 border-purple-200';
+      case 'pest':
+        return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+      case 'healthy':
+        return 'bg-green-100 text-green-800 border-green-200';
+      default:
+        return 'bg-gray-100 text-gray-800 border-gray-200';
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <Loader2 className="w-12 h-12 text-primary animate-spin mx-auto" />
+          <p className="text-muted-foreground">Loading disease details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !disease) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <AlertTriangle className="w-12 h-12 text-destructive mx-auto" />
+          <h2 className="text-xl font-bold text-foreground">Error Loading Details</h2>
+          <p className="text-muted-foreground">{error || 'Disease not found'}</p>
+          <Button onClick={() => navigate('/dataset')}>Back to Dataset</Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <section className="bg-white border-b border-border/60 py-8">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <Button
+            data-testid="back-button"
+            variant="ghost"
+            onClick={() => navigate('/dataset')}
+            className="mb-6 hover:bg-secondary"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Dataset
+          </Button>
+        </div>
+      </section>
+
+      {/* Content */}
+      <section className="py-12">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {/* Image */}
+            <div className="space-y-4">
+              <Card className="overflow-hidden border border-border/60">
+                <img
+                  src={disease.image_url}
+                  alt={`${disease.plant} - ${disease.disease}`}
+                  className="w-full aspect-square object-cover"
+                  data-testid="disease-image"
+                />
+              </Card>
+            </div>
+
+            {/* Details */}
+            <div className="space-y-6">
+              <div>
+                <div className="flex items-start justify-between mb-4">
+                  <h1 className="text-3xl font-bold text-foreground font-serif" data-testid="disease-name">
+                    {disease.disease}
+                  </h1>
+                </div>
+
+                <div className="flex items-center gap-2 mb-4">
+                  <Badge className="text-sm" data-testid="plant-name">
+                    <Leaf className="w-3 h-3 mr-1" />
+                    {disease.plant}
+                  </Badge>
+                  <Badge className={`text-sm ${getTypeColor(disease.type)}`} data-testid="disease-type">
+                    {disease.type}
+                  </Badge>
+                  {disease.severity && (
+                    <Badge
+                      variant="outline"
+                      className="text-sm"
+                      data-testid="disease-severity"
+                    >
+                      Severity: {disease.severity}
+                    </Badge>
+                  )}
+                </div>
+
+                {disease.scientific_name && (
+                  <p className="text-sm text-muted-foreground italic mb-4" data-testid="scientific-name">
+                    Scientific name: {disease.scientific_name}
+                  </p>
+                )}
+
+                <p className="text-base text-foreground leading-relaxed" data-testid="disease-description">
+                  {disease.description}
+                </p>
+              </div>
+
+              <Separator />
+
+              {/* Symptoms */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center">
+                    <AlertTriangle className="w-4 h-4 text-red-600" />
+                  </div>
+                  <h2 className="text-xl font-bold text-foreground font-serif">Symptoms</h2>
+                </div>
+                <p className="text-muted-foreground leading-relaxed" data-testid="disease-symptoms">
+                  {disease.symptoms}
+                </p>
+              </div>
+
+              <Separator />
+
+              {/* Treatment */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+                    <Stethoscope className="w-4 h-4 text-green-600" />
+                  </div>
+                  <h2 className="text-xl font-bold text-foreground font-serif">Treatment</h2>
+                </div>
+                <p className="text-muted-foreground leading-relaxed" data-testid="disease-treatment">
+                  {disease.treatment}
+                </p>
+              </div>
+
+              <Separator />
+
+              {/* Actions */}
+              <div className="flex gap-3 pt-4">
+                <Button
+                  data-testid="identify-similar-btn"
+                  className="flex-1 rounded-xl bg-primary hover:bg-primary/90"
+                  onClick={() => navigate('/identify')}
+                >
+                  Identify Similar Disease
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
